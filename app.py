@@ -9,12 +9,9 @@ st.markdown("""
 <style>
 .stApp,[data-testid="stHeader"]{background:#FFFFFF!important;color:#241536!important}
 [data-testid="stSidebar"]{background:#241536!important}
-[data-testid="stSidebarCollapseButton"] button,
-[data-testid="collapsedControl"] button{background:#FFFFFF!important;border:1px solid #B58AE8!important;color:#65418A!important;border-radius:6px!important}
-[data-testid="stSidebarCollapseButton"] button svg,
-[data-testid="collapsedControl"] button svg{color:#65418A!important;fill:#65418A!important;stroke:#65418A!important}
-[data-testid="stSidebarCollapseButton"] button:hover,
-[data-testid="collapsedControl"] button:hover{background:#E2C8FF!important}
+[data-testid="stSidebarCollapseButton"] button,[data-testid="collapsedControl"] button{background:#FFFFFF!important;border:1px solid #B58AE8!important;color:#65418A!important;border-radius:6px!important}
+[data-testid="stSidebarCollapseButton"] button svg,[data-testid="collapsedControl"] button svg{color:#65418A!important;fill:#65418A!important;stroke:#65418A!important}
+[data-testid="stSidebarCollapseButton"] button:hover,[data-testid="collapsedControl"] button:hover{background:#E2C8FF!important}
 [data-testid="stSidebar"] label,[data-testid="stSidebar"] p,[data-testid="stSidebar"] h1,[data-testid="stSidebar"] h2,[data-testid="stSidebar"] h3{color:white!important}
 [data-testid="stSidebar"] [data-testid="stDateInput"] input{background:white!important;color:#321744!important;-webkit-text-fill-color:#321744!important;font-weight:600!important}
 [data-testid="stSidebar"] [data-testid="stDateInput"] button{background:white!important;color:#321744!important}
@@ -30,8 +27,7 @@ st.markdown("""
 .insight-note{display:inline-block;color:white!important;background:#65418A;border:1px solid #B58AE8;border-radius:20px;padding:4px 10px;font-size:.78rem;font-weight:600}
 .stButton button,.stDownloadButton button{background:#B58AE8!important;color:#241536!important;border:0!important;border-radius:8px!important;font-weight:bold!important}
 [data-testid="stDataFrame"]{border:1px solid #9470BC;border-radius:10px}
-.js-plotly-plot .plotly text{fill:#241536!important}
-hr{border-color:#76529B!important}
+.js-plotly-plot .plotly text{fill:#241536!important} hr{border-color:#76529B!important}
 </style>
 """, unsafe_allow_html=True)
 
@@ -171,7 +167,7 @@ if not monthly.empty:
         color_discrete_sequence=["#B58AE8", "#FF6384", "#36CFC9", "#FFC857",
                                  "#5DA9E9", "#A8D672", "#FF9966", "#C792EA"])
     fig.update_traces(textposition="outside", cliponaxis=False)
-    fig.update_layout(bargap=.25, bargroupgap=.12, yaxis_rangemode="tozero", legend_title="Selected Artists")
+    fig.update_layout(bargap=.25, bargroupgap=.12, yaxis_rangemode="tozero", showlegend=False)
     st.plotly_chart(style_chart(fig, 480), use_container_width=True)
 else:
     st.info("No chart records available.")
