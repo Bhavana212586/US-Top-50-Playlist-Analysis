@@ -196,7 +196,7 @@ fig.update_layout(
 
 show_chart(fig)
 
-# 5. TOP 10 ARTISTS BY PLAYLIST APPEARANCES
+# 5. TOP ARTISTS BY PLAYLIST APPEARANCES
 st.subheader("Top Artists by Playlist Appearances")
 
 top10 = data.artist.value_counts().head(10).reset_index()
@@ -289,21 +289,34 @@ songs = data.dropna(subset=["popularity"])
 
 songs = songs.sort_values(
     "popularity", ascending=False
-).drop_duplicates("song").head(10)
+).drop_duplicates(["song", "artist"]).head(10)
+
+songs["Song & Artist"] = (
+    songs["song"] + " - " + songs["artist"]
+)
 
 if not songs.empty:
     fig = px.bar(
         songs,
         x="popularity",
-        y="song",
+        y="Song & Artist",
         orientation="h",
         text="popularity",
+        title="Top 10 Most Popular Songs by Artist",
         color_discrete_sequence=[P]
     )
 
     fig.update_traces(textposition="outside")
-    fig.update_layout(yaxis={"categoryorder": "total ascending"})
-    show_chart(fig)
+
+    fig.update_layout(
+        yaxis={"categoryorder": "total ascending"},
+        xaxis_title="Popularity",
+        yaxis_title="Song - Artist"
+    )
+
+    show_chart(fig, height=550)
+else:
+    st.info("Popularity information is unavailable.")
 
 # 9. SONG RANKING HISTORY
 st.subheader("Song Ranking History")
