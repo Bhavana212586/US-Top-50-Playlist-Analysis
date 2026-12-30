@@ -1,3 +1,4 @@
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -117,14 +118,40 @@ st.dataframe(
     use_container_width=True
 )
 
-# MONTHLY RANKING TRENDS
+# MONTHLY RANKING TRENDS - CORRECTED
 st.subheader("Monthly Ranking Trends")
-monthly = data.assign(Month=data.date.dt.to_period("M").astype(str))
-trend = monthly.groupby("Month", as_index=False).position.mean()
-fig = px.line(trend, x="Month", y="position", markers=True,
-              title="Average Song Position by Month")
-fig.update_yaxes(autorange="reversed")
-show_chart(fig)
+
+top_songs = data.groupby(
+    ["song", "artist"]
+).size().nlargest(5).reset_index()[["song", "artist"]]
+
+monthly = data.merge(
+    top_songs,
+    on=["song", "artist"],
+    how="inner"
+)
+
+monthly["Month"] = monthly.date.dt.to_period("M").astype(str)
+
+trend = monthly.groupby(
+    ["Month", "song", "artist"],
+    as_index=False
+).position.mean()
+
+trend["Song"] = trend["song"] + " - " + trend["artist"]
+
+fig = px.line(
+    trend,
+    x="Month",
+    y="position",
+    color="Song",
+    markers=True,
+    title="Monthly Ranking Trends of Top 5 Songs",
+    color_discrete_sequence=COLORS
+)
+
+fig.update_yaxes(autorange="reversed", dtick=5)
+show_chart(fig, 450)
 
 # TOP 10 ARTISTS - COMPLETE DATASET
 st.subheader("Top 10 Artists by Playlist Appearances")
