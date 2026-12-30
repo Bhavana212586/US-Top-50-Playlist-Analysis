@@ -134,6 +134,7 @@ b.metric("Unique Songs", data["song"].nunique())
 c.metric("Total Artists", data["artist"].nunique())
 
 avg = data["popularity"].mean()
+
 d.metric(
     "Average Popularity",
     f"{avg:.1f}" if pd.notna(avg) else "N/A"
@@ -149,6 +150,7 @@ longest = data.groupby(
 )["date"].nunique().idxmax()
 
 pop_data = data.dropna(subset=["popularity"])
+
 popular = (
     pop_data.groupby("artist")["popularity"].mean().idxmax()
     if not pop_data.empty else "Not available"
@@ -220,7 +222,7 @@ fig.update_layout(
 
 st.plotly_chart(fig, use_container_width=True)
 
-# ARTIST POPULARITY - COMPLETE DATASET
+# ARTIST POPULARITY
 st.subheader("Artist Popularity")
 
 pop_data = df.dropna(subset=["popularity"])
@@ -274,7 +276,7 @@ days = days.nlargest(10, "Chart_Days")
 
 st.dataframe(days, use_container_width=True)
 
-# FEATURE 1: TOP POPULAR SONGS
+# TOP POPULAR SONGS
 st.subheader("Top 10 Most Popular Songs")
 
 songs = data.dropna(subset=["popularity"])
@@ -293,6 +295,8 @@ if not songs.empty:
         text="popularity"
     )
 
+    fig.update_traces(textposition="outside")
+
     fig.update_layout(
         height=450,
         yaxis={"categoryorder": "total ascending"}
@@ -302,7 +306,7 @@ if not songs.empty:
 else:
     st.info("Song popularity data is unavailable.")
 
-# FEATURE 2: SONG RANKING HISTORY
+# SONG RANKING HISTORY
 st.subheader("Song Ranking History")
 
 song_list = data[["song", "artist"]].drop_duplicates()
@@ -337,7 +341,7 @@ fig.update_layout(height=380)
 
 st.plotly_chart(fig, use_container_width=True)
 
-# FEATURE 3: POPULARITY VS RANKING
+# POPULARITY VS RANKING
 st.subheader("Popularity vs Ranking")
 
 compare = data.dropna(
@@ -411,12 +415,24 @@ if not duration.empty:
         duration,
         x="duration_minutes",
         nbins=20,
-        title="Distribution of Song Durations"
+        title="Distribution of Song Durations",
+        color_discrete_sequence=[PURPLE]
+    )
+
+    fig.update_layout(
+        bargap=0.2,
+        plot_bgcolor="white",
+        paper_bgcolor="white",
+        xaxis_title="Duration (Minutes)",
+        yaxis_title="Number of Songs",
+        height=400
     )
 
     st.plotly_chart(fig, use_container_width=True)
+else:
+    st.info("Song duration data is unavailable.")
 
-# DATASET AND DOWNLOAD
+# COMPLETE DATASET
 st.subheader("Complete Dataset")
 
 st.dataframe(data, use_container_width=True)
