@@ -39,12 +39,13 @@ def load_data():
     df.columns = df.columns.str.strip().str.lower()
 
     required = ["date", "position", "song", "artist"]
+
     if not all(c in df.columns for c in required):
         st.error("Required columns are missing.")
         st.stop()
 
     df["date"] = pd.to_datetime(
-        df["date"], dayfirst=True, errors="coerce"
+        df["date"], errors="coerce"
     )
     df["position"] = pd.to_numeric(
         df["position"], errors="coerce"
@@ -61,16 +62,22 @@ def load_data():
 
     df = df.dropna(subset=required).drop_duplicates()
     df["duration_minutes"] = df["duration_ms"] / 60000
+
     return df
 
 
-def show_chart(fig, height=400):
+def show_chart(fig, height=430):
     fig.update_layout(
         height=height,
         plot_bgcolor="white",
         paper_bgcolor="white",
-        colorway=COLORS,
-        font=dict(color="#252033")
+        font=dict(color="#333333"),
+        showlegend=False,
+        margin=dict(l=60, r=40, t=65, b=60)
+    )
+    fig.update_traces(
+        marker_color=P,
+        textposition="outside"
     )
     st.plotly_chart(fig, use_container_width=True)
 
@@ -103,7 +110,7 @@ if data.empty:
     st.warning("No records found.")
     st.stop()
 
-# KPI CARDS
+# DASHBOARD OVERVIEW
 st.subheader("Dashboard Overview")
 
 a, b, c, d = st.columns(4)
@@ -150,7 +157,7 @@ st.dataframe(
     use_container_width=True
 )
 
-# MONTHLY RANKING TRENDS
+# MONTHLY RANKING
 st.subheader("Monthly Ranking of Top 5 Songs")
 
 monthly = data.copy()
@@ -160,28 +167,20 @@ top_songs = monthly.song.value_counts().head(5).index
 monthly = monthly[monthly.song.isin(top_songs)]
 
 trend = monthly.groupby(
-    ["Month", "song"], as_index=False
+    "Month", as_index=False
 ).position.mean()
 
 fig = px.bar(
     trend,
-    x="position",
-    y="Month",
-    color="song",
-    barmode="group",
-    orientation="h",
-    color_discrete_sequence=COLORS,
-    title="Average Monthly Ranking of Top 5 Songs",
-    labels={
-        "position": "Average Position",
-        "Month": "Month",
-        "song": "Song"
-    }
+    x="Month",
+    y="position",
+    title="Average Monthly Song Position",
+    labels={"position": "Average Position", "Month": "Month"},
+    color_discrete_sequence=[P]
 )
 
-fig.update_xaxes(autorange="reversed")
-fig.update_layout(legend_title_text="Song")
-show_chart(fig, 550)
+fig.update_yaxes(autorange="reversed")
+show_chart(fig)
 
 # TOP 10 ARTISTS
 st.subheader("Top 10 Artists by Playlist Appearances")
@@ -191,16 +190,15 @@ top10.columns = ["Artist", "Appearances"]
 
 fig = px.bar(
     top10,
-    x="Appearances",
-    y="Artist",
-    orientation="h",
+    x="Artist",
+    y="Appearances",
     text="Appearances",
+    title="Artists with the Most Playlist Records",
     color_discrete_sequence=[P]
 )
 
-fig.update_traces(textposition="outside")
-fig.update_layout(yaxis={"categoryorder": "total ascending"})
-show_chart(fig, 450)
+fig.update_layout(xaxis_tickangle=-35)
+show_chart(fig, 480)
 
 # ARTIST POPULARITY
 st.subheader("Artist Popularity")
@@ -212,18 +210,14 @@ pop = pop.nlargest(10, "popularity")
 if not pop.empty:
     fig = px.bar(
         pop,
-        x="popularity",
-        y="artist",
-        orientation="h",
-        text="popularity",
+        x="artist",
+        y="popularity",
+        title="Average Song Popularity by Artist",
+        labels={"artist": "Artist", "popularity": "Average Popularity"},
         color_discrete_sequence=[P]
     )
-    fig.update_traces(
-        texttemplate="%{text:.1f}",
-        textposition="outside"
-    )
-    fig.update_layout(yaxis={"categoryorder": "total ascending"})
-    show_chart(fig, 450)
+    fig.update_layout(xaxis_tickangle=-35)
+    show_chart(fig, 480)
 else:
     st.info("Popularity information is unavailable.")
 
@@ -231,41 +225,40 @@ else:
 st.subheader("Longest Chart Presence")
 
 days = data.groupby(["song", "artist"]).agg(
-    Chart_Days=("date", "nunique"),
-    Best_Position=("position", "min")
+    Chart_Days=("date", "nunique")
 ).reset_index().nlargest(10, "Chart_Days")
 
 fig = px.bar(
     days,
-    x="Chart_Days",
-    y="song",
-    orientation="h",
-    color_discrete_sequence=[P],
-    hover_data=["artist", "Best_Position"]
+    x="song",
+    y="Chart_Days",
+    title="Top 10 Songs by Distinct Chart Days",
+    labels={"song": "Song", "Chart_Days": "Chart Days"},
+    color_discrete_sequence=[P]
 )
 
-fig.update_layout(yaxis={"categoryorder": "total ascending"})
-show_chart(fig, 450)
+fig.update_layout(xaxis_tickangle=-35)
+show_chart(fig, 480)
 
 # TOP POPULAR SONGS
 st.subheader("Top 10 Most Popular Songs")
 
 songs = data.dropna(subset=["popularity"])
-songs = songs.sort_values("popularity", ascending=False)
-songs = songs.drop_duplicates("song").head(10)
+songs = songs.sort_values(
+    "popularity", ascending=False
+).drop_duplicates("song").head(10)
 
 if not songs.empty:
     fig = px.bar(
         songs,
-        x="popularity",
-        y="song",
-        orientation="h",
-        text="popularity",
+        x="song",
+        y="popularity",
+        title="Top 10 Songs by Popularity",
+        labels={"song": "Song", "popularity": "Popularity"},
         color_discrete_sequence=[P]
     )
-    fig.update_traces(textposition="outside")
-    fig.update_layout(yaxis={"categoryorder": "total ascending"})
-    show_chart(fig, 450)
+    fig.update_layout(xaxis_tickangle=-35)
+    show_chart(fig, 480)
 else:
     st.info("Song popularity data is unavailable.")
 
@@ -290,27 +283,34 @@ fig = px.bar(
     history,
     x="date",
     y="position",
-    color_discrete_sequence=[P],
-    title=f"Ranking History: {song}"
+    title=f"Ranking History: {song}",
+    labels={"date": "Date", "position": "Position"},
+    color_discrete_sequence=[P]
 )
 
 fig.update_yaxes(autorange="reversed")
-show_chart(fig, 450)
+show_chart(fig, 480)
 
 # POPULARITY VS RANKING
-st.subheader("Popularity vs Ranking")
+st.subheader("Popularity by Artist")
 
-compare = data.dropna(subset=["popularity", "position"])
+compare = data.dropna(subset=["popularity"])
+
+compare = compare.groupby(
+    "artist", as_index=False
+).popularity.mean().nlargest(10, "popularity")
 
 if not compare.empty:
     fig = px.bar(
-        compare.groupby("artist", as_index=False).popularity.mean(),
+        compare,
         x="artist",
         y="popularity",
+        title="Top 10 Artists by Average Popularity",
+        labels={"artist": "Artist", "popularity": "Popularity"},
         color_discrete_sequence=[P]
     )
-    fig.update_layout(xaxis_tickangle=-45)
-    show_chart(fig, 450)
+    fig.update_layout(xaxis_tickangle=-35)
+    show_chart(fig, 480)
 else:
     st.info("Not enough data for comparison.")
 
@@ -328,13 +328,16 @@ explicit = explicit.map({
     "no": "Non-Explicit"
 }).fillna("Unknown")
 
-counts = explicit.value_counts()
+counts = explicit.value_counts().reset_index()
+counts.columns = ["Content Type", "Number of Songs"]
 
 fig = px.bar(
-    x=counts.index,
-    y=counts.values,
-    color_discrete_sequence=[P],
-    labels={"x": "Content Type", "y": "Number of Songs"}
+    counts,
+    x="Content Type",
+    y="Number of Songs",
+    title="Explicit Content Analysis",
+    text="Number of Songs",
+    color_discrete_sequence=[P]
 )
 
 show_chart(fig)
@@ -342,13 +345,16 @@ show_chart(fig)
 # ALBUM TYPE
 st.subheader("Album Type Analysis")
 
-album = data.album_type.fillna("Unknown").value_counts()
+album = data.album_type.fillna("Unknown").value_counts().reset_index()
+album.columns = ["Album Type", "Songs"]
 
 fig = px.bar(
-    x=album.index,
-    y=album.values,
-    color_discrete_sequence=[P],
-    labels={"x": "Album Type", "y": "Songs"}
+    album,
+    x="Album Type",
+    y="Songs",
+    title="Songs by Album Type",
+    text="Songs",
+    color_discrete_sequence=[P]
 )
 
 show_chart(fig)
@@ -379,11 +385,10 @@ if not duration.empty:
         x="Duration Range",
         y="Songs",
         text="Songs",
-        color_discrete_sequence=[P],
-        title="Song Duration Distribution"
+        title="Song Duration Distribution",
+        color_discrete_sequence=[P]
     )
 
-    fig.update_traces(textposition="outside")
     show_chart(fig)
 else:
     st.info("Song duration data is unavailable.")
