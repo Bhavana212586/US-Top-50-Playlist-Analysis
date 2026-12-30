@@ -55,12 +55,8 @@ def load_data():
         st.error("Required columns are missing.")
         st.stop()
 
-    df["date"] = pd.to_datetime(
-        df["date"], errors="coerce"
-    )
-    df["position"] = pd.to_numeric(
-        df["position"], errors="coerce"
-    )
+    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+    df["position"] = pd.to_numeric(df["position"], errors="coerce")
 
     for c in ["popularity", "duration_ms"]:
         if c not in df.columns:
@@ -172,19 +168,28 @@ monthly = data.copy()
 monthly["Month"] = monthly.date.dt.to_period("M").astype(str)
 
 trend = monthly.groupby(
-    "Month", as_index=False
+    ["Month", "artist"], as_index=False
 ).position.mean()
 
 fig = px.bar(
     trend,
     x="Month",
     y="position",
-    title="Average Song Position by Month",
+    color="artist",
+    barmode="group",
+    title="Monthly Average Ranking by Artist",
     text_auto=".1f",
-    color_discrete_sequence=[P]
+    color_discrete_sequence=COLORS
 )
 
 fig.update_yaxes(autorange="reversed")
+
+fig.update_layout(
+    xaxis_title="Month",
+    yaxis_title="Average Ranking Position",
+    legend_title="Artist"
+)
+
 show_chart(fig)
 
 # 5. TOP 10 ARTISTS
