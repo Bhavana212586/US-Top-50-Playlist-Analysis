@@ -193,7 +193,7 @@ fig.update_layout(
 show_chart(fig)
 
 # 5. TOP 10 ARTISTS BY PLAYLIST APPEARANCES
-st.subheader("Top 10 Artists by Playlist Appearances")
+st.subheader("Top Artists by Playlist Appearances")
 
 top10 = data.artist.value_counts().head(10).reset_index()
 top10.columns = ["Artist", "Appearances"]
