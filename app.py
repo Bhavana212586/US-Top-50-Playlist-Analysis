@@ -37,6 +37,7 @@ h1, h2, h3 {
 """, unsafe_allow_html=True)
 
 
+# LOAD DATA
 @st.cache_data
 def load_data():
     files = [
@@ -97,6 +98,7 @@ def load_data():
     return df
 
 
+# CHART DESIGN
 def show_chart(fig, height=480):
     fig.update_layout(
         height=height,
@@ -139,39 +141,80 @@ st.caption(
     "Explore song rankings, artist performance and music trends."
 )
 
+
 # SIDEBAR FILTERS
 st.sidebar.header("Dashboard Filters")
 
-dates = st.sidebar.date_input(
-    "Date Range",
-    (
-        df["date"].min().date(),
-        df["date"].max().date()
+# Default filter values
+if "start_date" not in st.session_state:
+    st.session_state.start_date = df["date"].min().date()
+
+if "end_date" not in st.session_state:
+    st.session_state.end_date = df["date"].max().date()
+
+if "selected_artists" not in st.session_state:
+    st.session_state.selected_artists = []
+
+# Separate date selection and Apply button
+with st.sidebar.form("filter_form"):
+
+    start_date = st.date_input(
+        "Start Date",
+        value=st.session_state.start_date,
+        min_value=df["date"].min().date(),
+        max_value=df["date"].max().date()
     )
-)
 
-artists = sorted(df["artist"].unique())
+    end_date = st.date_input(
+        "End Date",
+        value=st.session_state.end_date,
+        min_value=df["date"].min().date(),
+        max_value=df["date"].max().date()
+    )
 
-chosen = st.sidebar.multiselect(
-    "Select Artists",
-    artists
-)
+    artists = sorted(df["artist"].unique())
 
-data = df.copy()
+    chosen = st.multiselect(
+        "Select Artists",
+        artists,
+        default=st.session_state.selected_artists
+    )
 
-if len(dates) == 2:
+    apply_filters = st.form_submit_button(
+        "Apply Filters",
+        use_container_width=True
+    )
+
+# Apply selected filters
+if apply_filters:
+    if start_date > end_date:
+        st.sidebar.error(
+            "Start date cannot be after end date."
+        )
+    else:
+        st.session_state.start_date = start_date
+        st.session_state.end_date = end_date
+        st.session_state.selected_artists = chosen
+
+# Filter dataset
+data = df[
+    df["date"].dt.date.between(
+        st.session_state.start_date,
+        st.session_state.end_date
+    )
+].copy()
+
+if st.session_state.selected_artists:
     data = data[
-        data["date"].dt.date.between(
-            dates[0], dates[1]
+        data["artist"].isin(
+            st.session_state.selected_artists
         )
     ]
-
-if chosen:
-    data = data[data["artist"].isin(chosen)]
 
 if data.empty:
     st.warning("No records found for the selected filters.")
     st.stop()
+
 
 # ARTIST COLOURS
 all_artists = sorted(data["artist"].unique())
@@ -550,7 +593,10 @@ compare = compare.nlargest(10, "Average_Popularity")
 
 compare = compare.melt(
     id_vars="artist",
-    value_vars=["Average_Popularity", "Average_Position"],
+    value_vars=[
+        "Average_Popularity",
+        "Average_Position"
+    ],
     var_name="Metric",
     value_name="Average Value"
 )
@@ -590,7 +636,7 @@ fig.update_layout(
 show_chart(fig, 550)
 
 
-# 12. EXPLICIT CONTENT ANALYSIS BY ARTIST
+# 12. EXPLICIT CONTENT ANALYSIS
 st.subheader("Explicit Content Analysis")
 
 explicit_data = data.copy()
@@ -645,7 +691,7 @@ fig.update_layout(
 show_chart(fig, 550)
 
 
-# 13. ALBUM TYPE ANALYSIS BY ARTIST
+# 13. ALBUM TYPE ANALYSIS
 st.subheader("Album Type Analysis")
 
 album_data = data.copy()
