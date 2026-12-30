@@ -16,14 +16,14 @@ COLORS = ["#B58AE8", P, "#D0B4F5", "#65418A", "#E2C8FF"]
 st.markdown("""
 <style>
 .stApp {
-    background-color: white;
+    background: white;
     color: #252033;
 }
 [data-testid="stSidebar"] {
-    background-color: #f2eafa;
+    background: #f2eafa;
 }
 [data-testid="stMetric"] {
-    background-color: #f4edfc;
+    background: #f4edfc;
     padding: 15px;
 }
 h1, h2, h3 {
@@ -84,7 +84,7 @@ def show_chart(fig, height=450):
         paper_bgcolor="white",
         font_color="#333333",
         colorway=COLORS,
-        margin=dict(l=40, r=40, t=70, b=50)
+        margin=dict(l=50, r=50, t=70, b=50)
     )
     st.plotly_chart(fig, use_container_width=True)
 
@@ -180,6 +180,7 @@ fig = px.bar(
     x="Month",
     y="position",
     title="Average Song Position by Month",
+    text_auto=".1f",
     color_discrete_sequence=[P]
 )
 
@@ -209,6 +210,7 @@ show_chart(fig)
 st.subheader("Artist Popularity")
 
 pop = df.dropna(subset=["popularity"])
+
 pop = pop.groupby(
     "artist", as_index=False
 ).popularity.mean()
@@ -229,6 +231,7 @@ if not pop.empty:
         texttemplate="%{text:.1f}",
         textposition="outside"
     )
+
     fig.update_layout(yaxis={"categoryorder": "total ascending"})
     show_chart(fig)
 else:
@@ -263,6 +266,7 @@ show_chart(fig)
 st.subheader("Top 10 Most Popular Songs")
 
 songs = data.dropna(subset=["popularity"])
+
 songs = songs.sort_values(
     "popularity", ascending=False
 ).drop_duplicates("song").head(10)
@@ -281,7 +285,7 @@ if not songs.empty:
     fig.update_layout(yaxis={"categoryorder": "total ascending"})
     show_chart(fig)
 
-# 9. SONG RANKING HISTORY - BAR CHART
+# 9. SONG RANKING HISTORY
 st.subheader("Song Ranking History")
 
 song_list = data[["song", "artist"]].drop_duplicates()
@@ -298,13 +302,20 @@ song, artist = options[selected]
 history = data[
     (data.song == song) &
     (data.artist == artist)
-].sort_values("date")
+].copy()
+
+history["Month"] = history.date.dt.to_period("M").astype(str)
+
+history = history.groupby(
+    "Month", as_index=False
+).position.mean()
 
 fig = px.bar(
     history,
-    x="date",
+    x="Month",
     y="position",
-    title=f"Ranking History: {song}",
+    title=f"Monthly Ranking History: {song}",
+    text_auto=".1f",
     color_discrete_sequence=[P]
 )
 
@@ -316,25 +327,39 @@ st.subheader("Monthly Ranking of Top 5 Songs")
 
 top_songs = data.song.value_counts().head(5).index
 
-top_data = data[data.song.isin(top_songs)].copy()
-top_data["Month"] = top_data.date.dt.to_period("M").astype(str)
+top_data = data[data.song.isin(top_songs)]
 
 monthly_top = top_data.groupby(
-    ["Month", "song"], as_index=False
+    "song", as_index=False
 ).position.mean()
+
+monthly_top = monthly_top.sort_values(
+    "position", ascending=False
+)
 
 fig = px.bar(
     monthly_top,
-    x="Month",
-    y="position",
-    color="song",
-    barmode="group",
-    title="Monthly Ranking of Top 5 Songs",
-    color_discrete_sequence=COLORS
+    x="position",
+    y="song",
+    orientation="h",
+    text="position",
+    title="Average Ranking of Top 5 Songs",
+    color_discrete_sequence=[P]
 )
 
-fig.update_yaxes(autorange="reversed")
-show_chart(fig, 500)
+fig.update_traces(
+    texttemplate="%{text:.1f}",
+    textposition="outside"
+)
+
+fig.update_layout(
+    yaxis={"categoryorder": "total ascending"},
+    xaxis_title="Average Position",
+    yaxis_title="Song"
+)
+
+fig.update_xaxes(autorange="reversed")
+show_chart(fig)
 
 # 11. POPULARITY VS RANKING
 st.subheader("Popularity vs Ranking")
@@ -356,8 +381,14 @@ fig = px.bar(
     compare,
     x="artist",
     y="Average_Popularity",
-    color_discrete_sequence=[P],
-    title="Average Popularity by Artist"
+    text="Average_Popularity",
+    title="Average Popularity by Artist",
+    color_discrete_sequence=[P]
+)
+
+fig.update_traces(
+    texttemplate="%{text:.1f}",
+    textposition="outside"
 )
 
 show_chart(fig)
