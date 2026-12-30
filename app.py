@@ -9,6 +9,26 @@ st.markdown("""
 <style>
 .stApp,[data-testid="stHeader"]{background:#FFFFFF!important;color:#241536!important}
 [data-testid="stSidebar"]{background:#241536!important}
+
+/* Sidebar open and close buttons */
+[data-testid="stSidebarCollapseButton"] button,
+[data-testid="collapsedControl"] button{
+    background-color:#FFFFFF!important;
+    border:1px solid #B58AE8!important;
+    color:#65418A!important;
+    border-radius:6px!important;
+}
+[data-testid="stSidebarCollapseButton"] button svg,
+[data-testid="collapsedControl"] button svg{
+    color:#65418A!important;
+    fill:#65418A!important;
+    stroke:#65418A!important;
+}
+[data-testid="stSidebarCollapseButton"] button:hover,
+[data-testid="collapsedControl"] button:hover{
+    background-color:#E2C8FF!important;
+}
+
 [data-testid="stSidebar"] label,[data-testid="stSidebar"] p,[data-testid="stSidebar"] h1,[data-testid="stSidebar"] h2,[data-testid="stSidebar"] h3{color:white!important}
 [data-testid="stSidebar"] [data-testid="stDateInput"] input{background:white!important;color:#321744!important;-webkit-text-fill-color:#321744!important;font-weight:600!important}
 [data-testid="stSidebar"] [data-testid="stDateInput"] button{background:white!important;color:#321744!important}
