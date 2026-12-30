@@ -548,14 +548,29 @@ compare = compare.groupby(
 
 compare = compare.nlargest(10, "Average_Popularity")
 
+compare = compare.melt(
+    id_vars="artist",
+    value_vars=["Average_Popularity", "Average_Position"],
+    var_name="Metric",
+    value_name="Average Value"
+)
+
+compare["Metric"] = compare["Metric"].map({
+    "Average_Popularity": "Popularity",
+    "Average_Position": "Ranking"
+})
+
 fig = px.bar(
     compare,
-    x="Average_Popularity",
-    y="artist",
-    orientation="h",
-    color="artist",
-    text="Average_Popularity",
-    color_discrete_map=artist_colors
+    x="artist",
+    y="Average Value",
+    color="Metric",
+    barmode="group",
+    text="Average Value",
+    color_discrete_map={
+        "Popularity": "#CDBBEA",
+        "Ranking": "#B8D8F0"
+    }
 )
 
 fig.update_traces(
@@ -565,13 +580,14 @@ fig.update_traces(
 )
 
 fig.update_layout(
-    yaxis={"categoryorder": "total ascending"},
-    xaxis_title="Average Popularity",
-    yaxis_title="",
-    showlegend=False
+    xaxis_title="Artist",
+    yaxis_title="Average Value",
+    legend_title="Comparison",
+    bargap=0.3,
+    bargroupgap=0.12
 )
 
-show_chart(fig, 500)
+show_chart(fig, 550)
 
 
 # 12. EXPLICIT CONTENT ANALYSIS BY ARTIST
