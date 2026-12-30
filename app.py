@@ -1,9 +1,9 @@
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
 from pathlib import Path
 
-# PAGE SETTINGS
 st.set_page_config(
     page_title="US Top 50 Playlist Analysis",
     page_icon="🎧",
@@ -13,38 +13,33 @@ st.set_page_config(
 P = "#895BC1"
 COLORS = ["#B58AE8", P, "#D0B4F5", "#65418A", "#E2C8FF"]
 
-# BLACK BACKGROUND AND PURPLE DESIGN
+# DESIGN
 st.markdown("""
 <style>
 html, body, .stApp,
 [data-testid="stAppViewContainer"] {
-    background-color: #000000 !important;
+    background-color: black !important;
     color: white !important;
 }
-
 [data-testid="stHeader"] {
-    background-color: #000000 !important;
+    background-color: black !important;
 }
-
 [data-testid="stSidebar"] {
     background-color: #f2eafa !important;
 }
-
 [data-testid="stMetric"] {
     background-color: #f4edfc;
     padding: 15px;
     border-radius: 10px;
 }
-
 h1, h2, h3 {
     color: #B58AE8 !important;
 }
-
 </style>
 """, unsafe_allow_html=True)
 
 
-# LOAD DATASET
+# LOAD DATA
 @st.cache_data
 def load_data():
     files = [
@@ -54,7 +49,7 @@ def load_data():
 
     file = next((f for f in files if Path(f).exists()), None)
 
-    if file is None:
+    if not file:
         st.error("Dataset file not found.")
         st.stop()
 
@@ -70,7 +65,6 @@ def load_data():
     df["date"] = pd.to_datetime(
         df["date"], errors="coerce", dayfirst=True
     )
-
     df["position"] = pd.to_numeric(
         df["position"], errors="coerce"
     )
@@ -99,24 +93,23 @@ def show_chart(fig, height=400):
         colorway=COLORS,
         margin=dict(l=30, r=30, t=55, b=30)
     )
-
     st.plotly_chart(fig, use_container_width=True)
 
 
-# DISPLAY TABLE
-def show_table(frame):
-    styled = frame.style.set_properties(**{
-        "background-color": "#21182D",
-        "color": "white",
-        "border-color": "#65418A"
-    })
-
-    st.dataframe(styled, use_container_width=True)
+# TABLE DESIGN
+def show_table(data):
+    st.dataframe(
+        data.style.set_properties(**{
+            "background-color": "#21182D",
+            "color": "white",
+            "border-color": "#65418A"
+        }),
+        use_container_width=True
+    )
 
 
 df = load_data()
 
-# TITLE
 st.title("🎧 US Top 50 Playlist Analysis")
 st.caption("Explore music trends, song rankings and artist performance.")
 
@@ -132,10 +125,7 @@ dates = st.sidebar.date_input(
 
 # 2. ARTIST FILTER
 artists = sorted(df.artist.dropna().unique())
-
-chosen = st.sidebar.multiselect(
-    "Select Artists", artists
-)
+chosen = st.sidebar.multiselect("Select Artists", artists)
 
 data = df.copy()
 
@@ -148,11 +138,11 @@ if chosen:
     data = data[data.artist.isin(chosen)]
 
 if data.empty:
-    st.warning("No records found for the selected filters.")
+    st.warning("No records found.")
     st.stop()
 
 
-# 3. KPI OVERVIEW
+# 3. KPI CARDS
 st.subheader("Dashboard Overview")
 
 a, b, c, d = st.columns(4)
@@ -162,7 +152,6 @@ b.metric("Unique Songs", data.song.nunique())
 c.metric("Total Artists", data.artist.nunique())
 
 avg = data.popularity.mean()
-
 d.metric(
     "Average Popularity",
     f"{avg:.1f}" if pd.notna(avg) else "N/A"
@@ -197,34 +186,45 @@ st.subheader("Selected Artist Songs")
 
 show_table(
     data[[
-        "date", "song", "artist",
-        "position", "popularity"
+        "date", "song", "artist", "position", "popularity"
     ]].head(100)
 )
 
 
-# 6. MONTHLY RANKING TRENDS
+# 6. MONTHLY RANKING TRENDS - FIXED
 st.subheader("Monthly Ranking Trends")
 
-monthly = data.assign(
-    Month=data.date.dt.to_period("M").astype(str)
+top_songs = data.groupby(
+    ["song", "artist"]
+).size().nlargest(5).reset_index()[["song", "artist"]]
+
+monthly = data.merge(
+    top_songs,
+    on=["song", "artist"],
+    how="inner"
 )
 
+monthly["Month"] = monthly.date.dt.to_period("M").astype(str)
+
 trend = monthly.groupby(
-    "Month", as_index=False
+    ["Month", "song", "artist"],
+    as_index=False
 ).position.mean()
+
+trend["Song"] = trend["song"] + " - " + trend["artist"]
 
 fig = px.line(
     trend,
     x="Month",
     y="position",
+    color="Song",
     markers=True,
-    title="Average Song Position by Month",
-    color_discrete_sequence=[P]
+    title="Monthly Ranking Trends of Top 5 Songs",
+    color_discrete_sequence=COLORS
 )
 
-fig.update_yaxes(autorange="reversed")
-show_chart(fig)
+fig.update_yaxes(autorange="reversed", dtick=5)
+show_chart(fig, 450)
 
 
 # 7. TOP 10 ARTISTS
@@ -250,13 +250,9 @@ show_chart(fig, 450)
 # 8. ARTIST POPULARITY
 st.subheader("Artist Popularity")
 
-pop = df.dropna(subset=["popularity"])
-
-pop = pop.groupby(
+pop = df.dropna(subset=["popularity"]).groupby(
     "artist", as_index=False
-).popularity.mean()
-
-pop = pop.nlargest(10, "popularity")
+).popularity.mean().nlargest(10, "popularity")
 
 if not pop.empty:
     fig = px.bar(
@@ -267,16 +263,11 @@ if not pop.empty:
         text="popularity",
         color_discrete_sequence=[P]
     )
-
     fig.update_traces(
         texttemplate="%{text:.1f}",
         textposition="outside"
     )
-
-    fig.update_layout(
-        yaxis={"categoryorder": "total ascending"}
-    )
-
+    fig.update_layout(yaxis={"categoryorder": "total ascending"})
     show_chart(fig, 450)
 else:
     st.info("Popularity information is unavailable.")
@@ -290,9 +281,7 @@ days = data.groupby(
 ).agg(
     Chart_Days=("date", "nunique"),
     Best_Position=("position", "min")
-).reset_index()
-
-days = days.nlargest(10, "Chart_Days")
+).reset_index().nlargest(10, "Chart_Days")
 
 show_table(days)
 
@@ -315,10 +304,8 @@ if not songs.empty:
         text="popularity",
         color_discrete_sequence=[P]
     )
-
     fig.update_traces(textposition="outside")
     fig.update_layout(yaxis={"categoryorder": "total ascending"})
-
     show_chart(fig, 450)
 else:
     st.info("Song popularity data is unavailable.")
@@ -370,19 +357,16 @@ if not compare.empty:
         color="artist",
         hover_data=["song"]
     )
-
     fig.update_yaxes(autorange="reversed")
     show_chart(fig, 450)
 else:
     st.info("Not enough data for comparison.")
 
 
-# 13. EXPLICIT CONTENT ANALYSIS
+# 13. EXPLICIT CONTENT
 st.subheader("Explicit Content Analysis")
 
-explicit = data.is_explicit.astype(str).str.lower()
-
-explicit = explicit.map({
+explicit = data.is_explicit.astype(str).str.lower().map({
     "true": "Explicit",
     "1": "Explicit",
     "yes": "Explicit",
@@ -403,12 +387,10 @@ fig = px.pie(
 show_chart(fig)
 
 
-# 14. ALBUM TYPE ANALYSIS
+# 14. ALBUM TYPE
 st.subheader("Album Type Analysis")
 
-album = data.album_type.fillna(
-    "Unknown"
-).value_counts()
+album = data.album_type.fillna("Unknown").value_counts()
 
 fig = px.bar(
     x=album.index,
@@ -421,7 +403,7 @@ fig = px.bar(
 show_chart(fig)
 
 
-# 15. SONG DURATION ANALYSIS
+# 15. SONG DURATION
 st.subheader("Song Duration Analysis")
 
 duration = data[data.duration_minutes > 0]
@@ -434,13 +416,11 @@ if not duration.empty:
         title="Distribution of Song Durations",
         color_discrete_sequence=[P]
     )
-
     fig.update_layout(
         bargap=0.2,
         xaxis_title="Duration (Minutes)",
         yaxis_title="Number of Songs"
     )
-
     show_chart(fig)
 else:
     st.info("Song duration data is unavailable.")
