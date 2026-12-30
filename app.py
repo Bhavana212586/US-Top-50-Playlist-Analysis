@@ -1,3 +1,4 @@
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -160,14 +161,13 @@ z.info(f"Highest popularity: {popular}")
 st.subheader("Selected Artist Songs")
 
 st.dataframe(
-    data[[
-        "date", "song", "artist",
-        "position", "popularity"
-    ]].head(100),
+    data[
+        ["date", "song", "artist", "position", "popularity"]
+    ].head(100),
     use_container_width=True
 )
 
-# 5. MONTHLY RANKING TRENDS - BAR CHART
+# 5. MONTHLY RANKING TRENDS
 st.subheader("Monthly Ranking Trends of Top 5 Songs")
 
 monthly = data.copy()
@@ -205,15 +205,16 @@ fig = px.bar(
 )
 
 fig.update_yaxes(autorange="reversed")
+
 fig.update_layout(
     xaxis_title="Month",
-    yaxis_title="Position",
-    bargap=0.2,
-    bargroupgap=0.05,
+    yaxis_title="Average Position",
+    bargap=0.35,
+    bargroupgap=0.15,
     legend_title="Song"
 )
 
-show_chart(fig, 520)
+show_chart(fig, 550)
 
 # 6. TOP 10 ARTISTS
 st.subheader("Artists with the Most Playlist Records")
@@ -236,6 +237,7 @@ fig = px.bar(
 )
 
 fig.update_traces(textposition="outside")
+
 fig.update_layout(
     yaxis={"categoryorder": "total ascending"},
     xaxis_title="Playlist Appearances",
@@ -244,7 +246,7 @@ fig.update_layout(
 
 show_chart(fig, 500)
 
-# 7. ARTIST POPULARITY - HORIZONTAL BAR CHART
+# 7. ARTIST POPULARITY
 st.subheader("Average Song Popularity by Artist")
 
 artist_pop = (
@@ -293,16 +295,19 @@ days = (
     .nlargest(10, "Chart_Days")
 )
 
+days["Song"] = days["song"] + " - " + days["artist"]
+
 fig = px.bar(
     days,
     x="Chart_Days",
-    y="song",
+    y="Song",
     orientation="h",
     text="Chart_Days",
     color_discrete_sequence=[P]
 )
 
 fig.update_traces(textposition="outside")
+
 fig.update_layout(
     yaxis={"categoryorder": "total ascending"},
     xaxis_title="Distinct Chart Days",
@@ -332,6 +337,7 @@ if not songs.empty:
     )
 
     fig.update_traces(textposition="outside")
+
     fig.update_layout(
         yaxis={"categoryorder": "total ascending"},
         xaxis_title="Popularity",
@@ -359,23 +365,39 @@ song, artist = options[selected]
 history = data[
     (data.song == song) &
     (data.artist == artist)
-].sort_values("date")
+].copy()
+
+history["Month"] = history.date.dt.to_period("M").astype(str)
+
+monthly_history = (
+    history.groupby("Month", as_index=False)
+    .position.mean()
+)
 
 fig = px.bar(
-    history,
-    x="date",
+    monthly_history,
+    x="Month",
     y="position",
-    title=f"Ranking History: {song}",
+    text="position",
+    title=f"Monthly Ranking History: {song}",
     color_discrete_sequence=[P]
 )
 
-fig.update_yaxes(autorange="reversed")
-fig.update_layout(
-    xaxis_title="Date",
-    yaxis_title="Position"
+fig.update_traces(
+    texttemplate="%{text:.1f}",
+    textposition="outside"
 )
 
-show_chart(fig)
+fig.update_yaxes(autorange="reversed")
+
+fig.update_layout(
+    xaxis_title="Month",
+    yaxis_title="Average Position",
+    bargap=0.3,
+    showlegend=False
+)
+
+show_chart(fig, 450)
 
 # 11. POPULARITY VS RANKING
 st.subheader("Popularity vs Ranking")
@@ -385,8 +407,10 @@ compare = data.dropna(
 )
 
 if not compare.empty:
+    compare = compare.head(30)
+
     fig = px.bar(
-        compare.head(30),
+        compare,
         x="song",
         y="popularity",
         color_discrete_sequence=[P]
