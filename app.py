@@ -15,10 +15,21 @@ COLORS = ["#B58AE8", "#895BC1", "#D0B4F5", "#65418A", "#E2C8FF"]
 
 st.markdown("""
 <style>
-.stApp {background:white; color:#252033;}
-[data-testid="stSidebar"] {background:#f2eafa;}
-[data-testid="stMetric"] {background:#f4edfc; padding:15px;}
-h1,h2,h3 {color:#65418A;}
+.stApp {
+    background: white;
+    color: #252033;
+}
+[data-testid="stSidebar"] {
+    background: #f2eafa;
+}
+[data-testid="stMetric"] {
+    background: #f4edfc;
+    padding: 15px;
+    border-radius: 10px;
+}
+h1, h2, h3 {
+    color: #65418A;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -29,7 +40,11 @@ def load_data():
         "Atlantic_United_States.csv",
         "Atlantic_United_States (1).csv"
     ]
-    file = next((f for f in files if Path(f).exists()), None)
+
+    file = next(
+        (f for f in files if Path(f).exists()),
+        None
+    )
 
     if file is None:
         st.error("Dataset file not found.")
@@ -41,25 +56,32 @@ def load_data():
     required = ["date", "position", "song", "artist"]
 
     if not all(col in df.columns for col in required):
-        st.error("Dataset is missing required columns.")
+        st.error("Required columns are missing.")
         st.stop()
 
     df["date"] = pd.to_datetime(
         df["date"], dayfirst=True, errors="coerce"
     )
+
     df["position"] = pd.to_numeric(
         df["position"], errors="coerce"
     )
 
     for col in ["popularity", "duration_ms"]:
-        if col not in df:
-            df[col] = 0
+        if col not in df.columns:
+            df[col] = pd.NA
         df[col] = pd.to_numeric(df[col], errors="coerce")
 
-    df["is_explicit"] = df.get("is_explicit", "Unknown")
-    df["album_type"] = df.get("album_type", "Unknown")
+    if "is_explicit" not in df.columns:
+        df["is_explicit"] = "Unknown"
 
-    df = df.dropna(subset=required).drop_duplicates()
+    if "album_type" not in df.columns:
+        df["album_type"] = "Unknown"
+
+    df = df.dropna(
+        subset=["date", "position", "song", "artist"]
+    ).drop_duplicates()
+
     df["duration_minutes"] = df["duration_ms"] / 60000
 
     return df
@@ -68,20 +90,30 @@ def load_data():
 df = load_data()
 
 st.title("🎧 US Top 50 Playlist Analysis")
-st.caption("Explore song rankings, artist performance and music trends.")
+st.caption("Explore music trends, song rankings and artist performance.")
 
 # SIDEBAR FILTERS
-st.sidebar.header("Filters")
+st.sidebar.header("Dashboard Filters")
 
 start = df["date"].min().date()
 end = df["date"].max().date()
 
-dates = st.sidebar.date_input("Date range", (start, end))
+dates = st.sidebar.date_input(
+    "Select Date Range",
+    (start, end)
+)
+
 artists = sorted(df["artist"].dropna().unique())
-chosen = st.sidebar.multiselect("Select artists", artists)
+
+chosen = st.sidebar.multiselect(
+    "Select Artists",
+    artists
+)
 
 if len(dates) == 2:
-    data = df[df["date"].dt.date.between(dates[0], dates[1])]
+    data = df[
+        df["date"].dt.date.between(dates[0], dates[1])
+    ]
 else:
     data = df.copy()
 
@@ -89,18 +121,23 @@ if chosen:
     data = data[data["artist"].isin(chosen)]
 
 if data.empty:
-    st.warning("No records match the selected filters.")
+    st.warning("No records found for selected filters.")
     st.stop()
 
 # KPI SECTION
-st.subheader("Overview")
+st.subheader("Dashboard Overview")
 
 a, b, c, d = st.columns(4)
 
 a.metric("Total Records", f"{len(data):,}")
 b.metric("Unique Songs", data["song"].nunique())
 c.metric("Total Artists", data["artist"].nunique())
-d.metric("Average Popularity", f"{data['popularity'].mean():.1f}")
+
+avg = data["popularity"].mean()
+d.metric(
+    "Average Popularity",
+    f"{avg:.1f}" if pd.notna(avg) else "N/A"
+)
 
 # KEY INSIGHTS
 st.subheader("Key Insights")
@@ -111,23 +148,25 @@ longest = data.groupby(
     ["song", "artist"]
 )["date"].nunique().idxmax()
 
-popular = data.groupby(
-    "artist"
-)["popularity"].mean().idxmax()
+pop_data = data.dropna(subset=["popularity"])
+popular = (
+    pop_data.groupby("artist")["popularity"].mean().idxmax()
+    if not pop_data.empty else "Not available"
+)
 
 x, y, z = st.columns(3)
 
 x.info(f"Most appearances: {top_artist}")
 y.info(f"Longest chart presence: {longest[0]}")
-z.info(f"Highest average popularity: {popular}")
+z.info(f"Highest popularity: {popular}")
 
 # SELECTED ARTIST SONGS
 st.subheader("Selected Artist Songs")
 
-cols = ["date", "song", "artist", "position", "popularity"]
-
 st.dataframe(
-    data[cols].head(100),
+    data[[
+        "date", "song", "artist", "position", "popularity"
+    ]].head(100),
     use_container_width=True
 )
 
@@ -165,8 +204,8 @@ fig = px.bar(
     x="Appearances",
     y="Artist",
     orientation="h",
-    color_discrete_sequence=[PURPLE],
-    text="Appearances"
+    text="Appearances",
+    color_discrete_sequence=[PURPLE]
 )
 
 fig.update_traces(textposition="outside")
@@ -176,12 +215,50 @@ fig.update_layout(
     plot_bgcolor="white",
     paper_bgcolor="white",
     yaxis={"categoryorder": "total ascending"},
-    xaxis_title="Appearances",
-    yaxis_title="Artist",
     showlegend=False
 )
 
 st.plotly_chart(fig, use_container_width=True)
+
+# ARTIST POPULARITY - COMPLETE DATASET
+st.subheader("Artist Popularity")
+
+pop_data = df.dropna(subset=["popularity"])
+
+pop = pop_data.groupby(
+    "artist", as_index=False
+)["popularity"].mean()
+
+pop = pop.sort_values(
+    "popularity", ascending=False
+).head(10)
+
+if not pop.empty:
+    fig = px.bar(
+        pop,
+        x="popularity",
+        y="artist",
+        orientation="h",
+        text="popularity",
+        color_discrete_sequence=[PURPLE]
+    )
+
+    fig.update_traces(
+        texttemplate="%{text:.1f}",
+        textposition="outside"
+    )
+
+    fig.update_layout(
+        height=450,
+        yaxis={"categoryorder": "total ascending"},
+        xaxis_title="Average Popularity",
+        yaxis_title="Artist",
+        showlegend=False
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+else:
+    st.info("Popularity information is unavailable.")
 
 # LONGEST CHART PRESENCE
 st.subheader("Longest Chart Presence")
@@ -191,27 +268,98 @@ days = data.groupby(
 ).agg(
     Chart_Days=("date", "nunique"),
     Best_Position=("position", "min")
-).reset_index().nlargest(10, "Chart_Days")
+).reset_index()
+
+days = days.nlargest(10, "Chart_Days")
 
 st.dataframe(days, use_container_width=True)
 
-# ARTIST POPULARITY
-st.subheader("Artist Popularity")
+# FEATURE 1: TOP POPULAR SONGS
+st.subheader("Top 10 Most Popular Songs")
 
-pop = data.groupby("artist")["popularity"].mean()
-pop = pop.sort_values(ascending=False).head(10).reset_index()
+songs = data.dropna(subset=["popularity"])
 
-fig = px.bar(
-    pop,
-    x="artist",
-    y="popularity",
-    color="popularity",
-    color_continuous_scale="Purples"
+songs = songs.sort_values(
+    "popularity", ascending=False
+).drop_duplicates("song").head(10)
+
+if not songs.empty:
+    fig = px.bar(
+        songs,
+        x="popularity",
+        y="song",
+        orientation="h",
+        color_discrete_sequence=[PURPLE],
+        text="popularity"
+    )
+
+    fig.update_layout(
+        height=450,
+        yaxis={"categoryorder": "total ascending"}
+    )
+
+    st.plotly_chart(fig, use_container_width=True)
+else:
+    st.info("Song popularity data is unavailable.")
+
+# FEATURE 2: SONG RANKING HISTORY
+st.subheader("Song Ranking History")
+
+song_list = data[["song", "artist"]].drop_duplicates()
+
+song_options = {
+    f"{row.song} - {row.artist}": (row.song, row.artist)
+    for row in song_list.itertuples()
+}
+
+selected = st.selectbox(
+    "Choose a Song",
+    list(song_options.keys())
 )
 
-fig.update_layout(height=380, xaxis_tickangle=-30)
+song, artist = song_options[selected]
+
+history = data[
+    (data["song"] == song) &
+    (data["artist"] == artist)
+].sort_values("date")
+
+fig = px.line(
+    history,
+    x="date",
+    y="position",
+    markers=True,
+    title=f"Ranking History: {song}"
+)
+
+fig.update_yaxes(autorange="reversed")
+fig.update_layout(height=380)
 
 st.plotly_chart(fig, use_container_width=True)
+
+# FEATURE 3: POPULARITY VS RANKING
+st.subheader("Popularity vs Ranking")
+
+compare = data.dropna(
+    subset=["popularity", "position"]
+)
+
+if not compare.empty:
+    fig = px.scatter(
+        compare,
+        x="popularity",
+        y="position",
+        color="artist",
+        hover_data=["song"],
+        title="Song Popularity and Chart Position"
+    )
+
+    fig.update_yaxes(autorange="reversed")
+    fig.update_layout(height=450)
+
+    st.plotly_chart(fig, use_container_width=True)
+else:
+    st.info("Not enough data for comparison.")
 
 # EXPLICIT CONTENT
 st.subheader("Explicit Content Analysis")
@@ -262,20 +410,24 @@ if not duration.empty:
     fig = px.histogram(
         duration,
         x="duration_minutes",
-        nbins=20
+        nbins=20,
+        title="Distribution of Song Durations"
     )
+
     st.plotly_chart(fig, use_container_width=True)
 
-# COMPLETE DATASET
+# DATASET AND DOWNLOAD
 st.subheader("Complete Dataset")
 
 st.dataframe(data, use_container_width=True)
 
 st.download_button(
-    "Download filtered dataset",
+    "Download Filtered Dataset",
     data.to_csv(index=False).encode("utf-8"),
     "us_top_50_filtered.csv",
     "text/csv"
 )
 
-st.caption("US Top 50 Playlist Analysis | Built with Python and Streamlit")
+st.caption(
+    "US Top 50 Playlist Analysis | Built with Python and Streamlit"
+)
