@@ -54,8 +54,12 @@ def load_data():
         st.error("Required columns are missing.")
         st.stop()
 
-    df["date"] = pd.to_datetime(df["date"], errors="coerce")
-    df["position"] = pd.to_numeric(df["position"], errors="coerce")
+    df["date"] = pd.to_datetime(
+        df["date"], errors="coerce", dayfirst=True
+    )
+    df["position"] = pd.to_numeric(
+        df["position"], errors="coerce"
+    )
 
     for c in ["popularity", "duration_ms"]:
         if c not in df.columns:
@@ -147,7 +151,7 @@ popular = (
 x, y, z = st.columns(3)
 
 x.info(f"Most appearances: {top_artist}")
-y.info(f"Longest chart presence: {longest[0]}")
+y.info(f"Longest chart presence: {longest[0]} - {longest[1]}")
 z.info(f"Highest popularity: {popular}")
 
 # 3. SELECTED ARTIST SONGS
@@ -254,18 +258,29 @@ days = data.groupby(
 
 days = days.nlargest(10, "Chart_Days")
 
+days["Song & Artist"] = (
+    days["song"] + " - " + days["artist"]
+)
+
 fig = px.bar(
     days,
     x="Chart_Days",
-    y="song",
+    y="Song & Artist",
     orientation="h",
     text="Chart_Days",
+    title="Longest Chart Presence by Song and Artist",
     color_discrete_sequence=[P]
 )
 
 fig.update_traces(textposition="outside")
-fig.update_layout(yaxis={"categoryorder": "total ascending"})
-show_chart(fig)
+
+fig.update_layout(
+    yaxis={"categoryorder": "total ascending"},
+    xaxis_title="Number of Chart Days",
+    yaxis_title="Song - Artist"
+)
+
+show_chart(fig, height=550)
 
 # 8. TOP 10 MOST POPULAR SONGS
 st.subheader("Top 10 Most Popular Songs")
