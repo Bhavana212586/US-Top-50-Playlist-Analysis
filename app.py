@@ -9,26 +9,12 @@ st.markdown("""
 <style>
 .stApp,[data-testid="stHeader"]{background:#FFFFFF!important;color:#241536!important}
 [data-testid="stSidebar"]{background:#241536!important}
-
-/* Sidebar open and close buttons */
 [data-testid="stSidebarCollapseButton"] button,
-[data-testid="collapsedControl"] button{
-    background-color:#FFFFFF!important;
-    border:1px solid #B58AE8!important;
-    color:#65418A!important;
-    border-radius:6px!important;
-}
+[data-testid="collapsedControl"] button{background:#FFFFFF!important;border:1px solid #B58AE8!important;color:#65418A!important;border-radius:6px!important}
 [data-testid="stSidebarCollapseButton"] button svg,
-[data-testid="collapsedControl"] button svg{
-    color:#65418A!important;
-    fill:#65418A!important;
-    stroke:#65418A!important;
-}
+[data-testid="collapsedControl"] button svg{color:#65418A!important;fill:#65418A!important;stroke:#65418A!important}
 [data-testid="stSidebarCollapseButton"] button:hover,
-[data-testid="collapsedControl"] button:hover{
-    background-color:#E2C8FF!important;
-}
-
+[data-testid="collapsedControl"] button:hover{background:#E2C8FF!important}
 [data-testid="stSidebar"] label,[data-testid="stSidebar"] p,[data-testid="stSidebar"] h1,[data-testid="stSidebar"] h2,[data-testid="stSidebar"] h3{color:white!important}
 [data-testid="stSidebar"] [data-testid="stDateInput"] input{background:white!important;color:#321744!important;-webkit-text-fill-color:#321744!important;font-weight:600!important}
 [data-testid="stSidebar"] [data-testid="stDateInput"] button{background:white!important;color:#321744!important}
@@ -44,7 +30,8 @@ st.markdown("""
 .insight-note{display:inline-block;color:white!important;background:#65418A;border:1px solid #B58AE8;border-radius:20px;padding:4px 10px;font-size:.78rem;font-weight:600}
 .stButton button,.stDownloadButton button{background:#B58AE8!important;color:#241536!important;border:0!important;border-radius:8px!important;font-weight:bold!important}
 [data-testid="stDataFrame"]{border:1px solid #9470BC;border-radius:10px}
-.js-plotly-plot .plotly text{fill:#241536!important} hr{border-color:#76529B!important}
+.js-plotly-plot .plotly text{fill:#241536!important}
+hr{border-color:#76529B!important}
 </style>
 """, unsafe_allow_html=True)
 
@@ -59,9 +46,9 @@ def style_chart(fig, height=420):
         hoverlabel=dict(bgcolor="#FFFFFF", bordercolor="#B58AE8", font=dict(color="#241536", size=13)),
         hovermode="closest")
     fig.update_xaxes(showgrid=False, zeroline=False, automargin=True,
-                     title_font=dict(size=13, color="#65418A"), tickfont=dict(size=11, color="#241536"))
+        title_font=dict(size=13, color="#65418A"), tickfont=dict(size=11, color="#241536"))
     fig.update_yaxes(showgrid=True, gridcolor="#E8E0F0", zeroline=False, automargin=True,
-                     title_font=dict(size=13, color="#65418A"), tickfont=dict(size=11, color="#241536"))
+        title_font=dict(size=13, color="#65418A"), tickfont=dict(size=11, color="#241536"))
     fig.update_traces(selector=dict(type="scatter", mode="lines+markers"),
         line=dict(width=3, color="#B58AE8"),
         marker=dict(size=7, color="#E2C8FF", line=dict(width=1, color="white")))
@@ -70,7 +57,7 @@ def style_chart(fig, height=420):
 @st.cache_data
 def load_data():
     path = next((p for p in [Path("Atlantic_United_States.csv"),
-                             Path("Atlantic_United_States (1).csv")] if p.exists()), None)
+        Path("Atlantic_United_States (1).csv")] if p.exists()), None)
     if path is None:
         return None, "Dataset not found. Keep Atlantic_United_States.csv in the same folder as app.py."
     data = pd.read_csv(path)
@@ -115,9 +102,9 @@ st.sidebar.markdown("### Dashboard Filters")
 
 min_date, max_date = df.date.min().date(), df.date.max().date()
 date_range = st.sidebar.date_input("📅 Select Date Range", (min_date, max_date),
-                                   min_value=min_date, max_value=max_date)
+    min_value=min_date, max_value=max_date)
 selected_artists = st.sidebar.multiselect("🎤 Select Artist", sorted(df.artist.unique()),
-                                          placeholder="Choose artist")
+    placeholder="Choose artist")
 
 filtered = df.copy()
 if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
@@ -136,9 +123,9 @@ st.markdown("""<h1>🎧 US TOP 50</h1>
 
 st.header("📊 Dashboard Overview")
 metrics = [("Total Records", f"{len(filtered):,}"),
-           ("Unique Songs", f"{filtered.song.nunique():,}"),
-           ("Total Artists", f"{filtered.artist.nunique():,}"),
-           ("Avg Popularity", f"{filtered.popularity.mean():.1f}" if filtered.popularity.notna().any() else "N/A")]
+    ("Unique Songs", f"{filtered.song.nunique():,}"),
+    ("Total Artists", f"{filtered.artist.nunique():,}"),
+    ("Avg Popularity", f"{filtered.popularity.mean():.1f}" if filtered.popularity.notna().any() else "N/A")]
 for col, (label, value) in zip(st.columns(4), metrics):
     col.markdown(f'<div class="kpi"><p>{label}</p><h2>{value}</h2></div>', unsafe_allow_html=True)
 
@@ -197,7 +184,7 @@ choice = st.selectbox("Choose a song to track", song_options.label.tolist(), key
 song_row = song_options[song_options.label == choice].iloc[0]
 trend = filtered[(filtered.song == song_row.song) & (filtered.artist == song_row.artist)].sort_values("date")
 fig = px.line(trend, x="date", y="position", markers=True, title=f"Ranking History: {song_row.song}",
-              labels={"date":"Chart Date", "position":"Chart Position"}, hover_data=["artist"])
+    labels={"date":"Chart Date", "position":"Chart Position"}, hover_data=["artist"])
 fig.update_yaxes(autorange="reversed", dtick=5)
 fig.update_xaxes(tickformat="%b %Y", tickangle=-35, nticks=10)
 st.plotly_chart(style_chart(fig), use_container_width=True)
@@ -214,8 +201,8 @@ st.header("🎵 Top 10 Artists by Playlist Appearances")
 st.caption("Artists with the most chart entries in the filtered data.")
 top = filtered.artist.value_counts().head(10).rename_axis("Artist").reset_index(name="Appearances")
 fig = px.bar(top.sort_values("Appearances"), x="Appearances", y="Artist", orientation="h",
-             text="Appearances", color="Artist", title="Artists with the Most Playlist Records",
-             color_discrete_sequence=COLORS, labels={"Appearances":"Playlist Appearances"})
+    text="Appearances", color="Artist", title="Artists with the Most Playlist Records",
+    color_discrete_sequence=COLORS, labels={"Appearances":"Playlist Appearances"})
 fig.update_traces(textposition="outside", cliponaxis=False)
 st.plotly_chart(style_chart(fig, 470), use_container_width=True)
 
@@ -226,9 +213,9 @@ longest_songs = filtered.groupby(["song", "artist"], as_index=False).agg(
        "Average Position":("position","mean")}).sort_values(
            ["Chart Days","Best Position"], ascending=[False,True]).head(10)
 fig = px.bar(longest_songs.sort_values("Chart Days"), x="Chart Days", y="song",
-             orientation="h", color="artist", hover_data=["Best Position","Average Position"],
-             title="Top 10 Songs by Number of Distinct Chart Days",
-             labels={"song":"Song","Chart Days":"Distinct Chart Days","artist":"Artist"})
+    orientation="h", color="artist", hover_data=["Best Position","Average Position"],
+    title="Top 10 Songs by Number of Distinct Chart Days",
+    labels={"song":"Song","Chart Days":"Distinct Chart Days","artist":"Artist"})
 st.plotly_chart(style_chart(fig, 470), use_container_width=True)
 st.dataframe(longest_songs, use_container_width=True, hide_index=True)
 
@@ -251,11 +238,11 @@ else:
 st.header("🔞 Explicit Content Analysis")
 st.caption("Compare explicit, non-explicit and unknown song records.")
 explicit_map = {True:"Explicit", False:"Non-Explicit", "true":"Explicit", "false":"Non-Explicit",
-                "1":"Explicit", "0":"Non-Explicit", "yes":"Explicit", "no":"Non-Explicit"}
+    "1":"Explicit", "0":"Non-Explicit", "yes":"Explicit", "no":"Non-Explicit"}
 explicit = filtered.is_explicit.map(lambda x: explicit_map.get(x, explicit_map.get(str(x).strip().lower(), "Unknown")))
 counts = explicit.value_counts().rename_axis("Content Type").reset_index(name="Records")
 fig = px.pie(counts, names="Content Type", values="Records", hole=.5,
-             color_discrete_sequence=COLORS, title="Explicit vs Non-Explicit Records")
+    color_discrete_sequence=COLORS, title="Explicit vs Non-Explicit Records")
 st.plotly_chart(style_chart(fig), use_container_width=True)
 
 st.header("💿 Album Type Analysis")
@@ -264,7 +251,7 @@ album = filtered.dropna(subset=["album_type"])
 if not album.empty:
     counts = album.album_type.astype(str).value_counts().rename_axis("Album Type").reset_index(name="Count")
     fig = px.bar(counts, x="Album Type", y="Count", text="Count", color="Album Type",
-                 color_discrete_sequence=COLORS, title="Records by Album Type")
+        color_discrete_sequence=COLORS, title="Records by Album Type")
     st.plotly_chart(style_chart(fig), use_container_width=True)
 else:
     st.info("Album type data unavailable.")
@@ -294,9 +281,9 @@ with st.expander("View dataset quality checks"):
 
 st.header("📋 Complete Music Dataset")
 st.dataframe(filtered.sort_values(["date","position"], ascending=[False,True]),
-             use_container_width=True, hide_index=True)
+    use_container_width=True, hide_index=True)
 st.download_button("⬇️ Download Filtered Dataset", filtered.to_csv(index=False).encode("utf-8"),
-                   file_name="US_Top_50_Filtered.csv", mime="text/csv")
+    file_name="US_Top_50_Filtered.csv", mime="text/csv")
 
 st.markdown("---")
 st.markdown("""<div style="text-align:center;padding:15px;">
