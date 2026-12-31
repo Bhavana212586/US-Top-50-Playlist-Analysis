@@ -1,4 +1,6 @@
+
 import streamlit as st
+import html
 import pandas as pd
 import plotly.express as px
 from pathlib import Path
@@ -145,7 +147,6 @@ st.caption(
 # SIDEBAR FILTERS
 st.sidebar.header("Dashboard Filters")
 
-# Default filter values
 if "start_date" not in st.session_state:
     st.session_state.start_date = df["date"].min().date()
 
@@ -155,7 +156,6 @@ if "end_date" not in st.session_state:
 if "selected_artists" not in st.session_state:
     st.session_state.selected_artists = []
 
-# Separate date selection and Apply button
 with st.sidebar.form("filter_form"):
 
     start_date = st.date_input(
@@ -185,7 +185,6 @@ with st.sidebar.form("filter_form"):
         use_container_width=True
     )
 
-# Apply selected filters
 if apply_filters:
     if start_date > end_date:
         st.sidebar.error(
@@ -196,7 +195,6 @@ if apply_filters:
         st.session_state.end_date = end_date
         st.session_state.selected_artists = chosen
 
-# Filter dataset
 data = df[
     df["date"].dt.date.between(
         st.session_state.start_date,
@@ -242,30 +240,7 @@ d.metric(
 )
 
 
-# 2. KEY INSIGHTS
-st.subheader("Key Insights")
-
-top_artist = data["artist"].value_counts().idxmax()
-
-longest = data.groupby(
-    ["song", "artist"]
-)["date"].nunique().idxmax()
-
-pop_data = data.dropna(subset=["popularity"])
-
-popular_artist = (
-    pop_data.groupby("artist")["popularity"].mean().idxmax()
-    if not pop_data.empty else "Not available"
-)
-
-x, y, z = st.columns(3)
-
-x.info(f"Most appearances: {top_artist}")
-y.info(f"Longest chart presence: {longest[0]} - {longest[1]}")
-z.info(f"Highest popularity: {popular_artist}")
-
-
-# 3. SELECTED ARTIST SONGS
+# 2. SELECTED ARTIST SONGS
 st.subheader("Selected Artist Songs")
 
 st.dataframe(
@@ -276,7 +251,7 @@ st.dataframe(
 )
 
 
-# 4. MONTHLY AVERAGE RANKING
+# 3. MONTHLY AVERAGE RANKING
 st.subheader("Monthly Average Ranking by Artist")
 
 monthly = data.copy()
@@ -311,7 +286,7 @@ fig.update_layout(
 show_chart(fig, 550)
 
 
-# 5. TOP ARTISTS BY PLAYLIST APPEARANCES
+# 4. TOP ARTISTS BY PLAYLIST APPEARANCES
 st.subheader("Top Artists by Playlist Appearances")
 
 top10 = (
@@ -347,7 +322,7 @@ fig.update_layout(
 show_chart(fig, 500)
 
 
-# 6. ARTIST POPULARITY
+# 5. ARTIST POPULARITY
 st.subheader("Artist Popularity")
 
 pop = data.dropna(subset=["popularity"])
@@ -385,7 +360,7 @@ fig.update_layout(
 show_chart(fig, 500)
 
 
-# 7. LONGEST CHART PRESENCE
+# 6. LONGEST CHART PRESENCE
 st.subheader("Longest Chart Presence")
 
 days = data.groupby(
@@ -426,7 +401,7 @@ fig.update_layout(
 show_chart(fig, 550)
 
 
-# 8. TOP 10 MOST POPULAR SONGS
+# 7. TOP 10 MOST POPULAR SONGS
 st.subheader("Top 10 Most Popular Songs")
 
 songs = data.dropna(subset=["popularity"])
@@ -469,7 +444,7 @@ fig.update_layout(
 show_chart(fig, 550)
 
 
-# 9. SONG RANKING HISTORY
+# 8. SONG RANKING HISTORY
 st.subheader("Song Ranking History")
 
 song_list = data[
@@ -521,7 +496,7 @@ fig.update_layout(
 show_chart(fig)
 
 
-# 10. AVERAGE RANKING OF TOP 5 SONGS
+# 9. AVERAGE RANKING OF TOP 5 SONGS
 st.subheader("Average Ranking of Top 5 Songs")
 
 top_songs = (
@@ -574,7 +549,7 @@ fig.update_xaxes(autorange="reversed")
 show_chart(fig, 500)
 
 
-# 11. POPULARITY VS RANKING
+# 10. POPULARITY VS RANKING
 st.subheader("Popularity vs Ranking")
 
 compare = data.dropna(
@@ -636,7 +611,7 @@ fig.update_layout(
 show_chart(fig, 550)
 
 
-# 12. EXPLICIT CONTENT ANALYSIS
+# 11. EXPLICIT CONTENT ANALYSIS
 st.subheader("Explicit Content Analysis")
 
 explicit_data = data.copy()
@@ -691,7 +666,7 @@ fig.update_layout(
 show_chart(fig, 550)
 
 
-# 13. ALBUM TYPE ANALYSIS
+# 12. ALBUM TYPE ANALYSIS
 st.subheader("Album Type Analysis")
 
 album_data = data.copy()
@@ -737,7 +712,7 @@ fig.update_layout(
 show_chart(fig, 550)
 
 
-# 14. SONG DURATION ANALYSIS
+# 13. SONG DURATION ANALYSIS
 st.subheader("Song Duration Analysis")
 
 duration = data[
@@ -798,7 +773,7 @@ else:
     st.info("Song duration data is unavailable.")
 
 
-# 15. COMPLETE DATASET
+# 14. COMPLETE DATASET
 st.subheader("Complete Dataset")
 
 st.dataframe(
@@ -807,12 +782,109 @@ st.dataframe(
 )
 
 
-# 16. DOWNLOAD DATASET
+# 15. DOWNLOAD DATASET
 st.download_button(
     "Download Filtered Dataset",
     data.to_csv(index=False).encode("utf-8"),
     "us_top_50_filtered.csv",
     "text/csv"
+)
+
+
+# 16. KEY INSIGHTS
+st.subheader("Key Insights")
+
+insight_top_artist = data["artist"].value_counts().idxmax()
+
+insight_longest = data.groupby(
+    ["song", "artist"]
+)["date"].nunique().idxmax()
+
+insight_pop_data = data.dropna(subset=["popularity"])
+
+if not insight_pop_data.empty:
+    insight_popularity = insight_pop_data.groupby(
+        "artist"
+    )["popularity"].mean()
+
+    insight_popular_artist = insight_popularity.idxmax()
+else:
+    insight_popular_artist = "Not available"
+
+insights = [
+    f"Most appearances: {insight_top_artist}",
+    f"Longest chart presence: {insight_longest[0]} - {insight_longest[1]}",
+    f"Highest popularity: {insight_popular_artist}"
+]
+
+insight_cards = "".join(
+    f'<div class="dashboard-card">{html.escape(item)}</div>'
+    for item in insights
+)
+
+st.markdown(
+    f"""
+    <style>
+    .dashboard-card {{
+        background-color: #EEF4FF;
+        color: #315B9B;
+        padding: 20px 22px;
+        border-radius: 12px;
+        min-height: 82px;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        font-size: 17px;
+        line-height: 1.55;
+        box-sizing: border-box;
+        border: 1px solid #E5EDFC;
+    }}
+
+    .recommendation-card {{
+        background-color: #EEF4FF;
+        color: #315B9B;
+        padding: 18px 22px;
+        border-radius: 12px;
+        min-height: 76px;
+        height: 100%;
+        font-size: 16px;
+        line-height: 1.55;
+        box-sizing: border-box;
+        border: 1px solid #E5EDFC;
+    }}
+    </style>
+
+    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px;">
+        {insight_cards}
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+
+# 17. RECOMMENDATIONS
+st.subheader("Recommendations")
+
+recommendations = [
+    "Monitor songs with high popularity to understand which tracks attract the most attention.",
+    "Track artist appearances over time to identify consistently performing artists.",
+    "Review song ranking history regularly to identify songs whose positions are improving or declining.",
+    "Compare popularity and ranking together, remembering that a higher popularity score and a lower ranking number indicate better performance.",
+    "Update the dataset regularly so the dashboard can show the latest playlist trends."
+]
+
+recommendation_cards = "".join(
+    f'<div class="recommendation-card">{i}. {html.escape(item)}</div>'
+    for i, item in enumerate(recommendations, start=1)
+)
+
+st.markdown(
+    f"""
+    <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px;">
+        {recommendation_cards}
+    </div>
+    """,
+    unsafe_allow_html=True
 )
 
 st.caption(
