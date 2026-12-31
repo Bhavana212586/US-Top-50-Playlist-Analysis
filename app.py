@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -146,6 +145,7 @@ st.caption(
 # SIDEBAR FILTERS
 st.sidebar.header("Dashboard Filters")
 
+# Default filter values
 if "start_date" not in st.session_state:
     st.session_state.start_date = df["date"].min().date()
 
@@ -155,6 +155,7 @@ if "end_date" not in st.session_state:
 if "selected_artists" not in st.session_state:
     st.session_state.selected_artists = []
 
+# Separate date selection and Apply button
 with st.sidebar.form("filter_form"):
 
     start_date = st.date_input(
@@ -184,6 +185,7 @@ with st.sidebar.form("filter_form"):
         use_container_width=True
     )
 
+# Apply selected filters
 if apply_filters:
     if start_date > end_date:
         st.sidebar.error(
@@ -194,6 +196,7 @@ if apply_filters:
         st.session_state.end_date = end_date
         st.session_state.selected_artists = chosen
 
+# Filter dataset
 data = df[
     df["date"].dt.date.between(
         st.session_state.start_date,
@@ -810,118 +813,6 @@ st.download_button(
     data.to_csv(index=False).encode("utf-8"),
     "us_top_50_filtered.csv",
     "text/csv"
-)
-
-
-# 17. KEY INSIGHTS AND RECOMMENDATIONS
-st.divider()
-st.subheader("Key Insights and Recommendations")
-
-st.markdown("### Key Insights")
-
-# Most appearing artist
-artist_counts = data["artist"].value_counts()
-top_artist = artist_counts.idxmax()
-top_artist_count = artist_counts.max()
-
-# Most popular song
-popular_data = data.dropna(subset=["popularity"])
-
-if not popular_data.empty:
-    song_popularity = (
-        popular_data.groupby(
-            ["song", "artist"]
-        )["popularity"].mean()
-    )
-
-    popular_song = song_popularity.idxmax()
-    popular_score = song_popularity.max()
-
-    st.write(
-        f"**1. Most Popular Song:** {popular_song[0]} "
-        f"by {popular_song[1]} has an average popularity "
-        f"score of {popular_score:.1f}."
-    )
-else:
-    st.write("**1. Most Popular Song:** Popularity data unavailable.")
-
-# Most appearing artist
-st.write(
-    f"**2. Top Artist:** {top_artist} has "
-    f"{top_artist_count} playlist appearances."
-)
-
-# Average popularity
-avg_popularity = data["popularity"].mean()
-
-if pd.notna(avg_popularity):
-    st.write(
-        f"**3. Average Popularity:** The average popularity "
-        f"score is {avg_popularity:.1f}."
-    )
-else:
-    st.write("**3. Average Popularity:** Data unavailable.")
-
-# Best playlist position
-best_position = data["position"].min()
-
-best_records = data[
-    data["position"] == best_position
-]
-
-best_song = best_records.iloc[0]
-
-st.write(
-    f"**4. Best Playlist Position:** "
-    f"{best_song['song']} by {best_song['artist']} "
-    f"reached position {int(best_position)}."
-)
-
-# Longest chart presence
-chart_days = data.groupby(
-    ["song", "artist"]
-)["date"].nunique()
-
-longest_song = chart_days.idxmax()
-longest_days = chart_days.max()
-
-st.write(
-    f"**5. Longest Chart Presence:** "
-    f"{longest_song[0]} by {longest_song[1]} "
-    f"appeared on {longest_days} different recorded dates."
-)
-
-st.divider()
-
-st.markdown("### Recommendations")
-
-st.write(
-    "**1. Monitor popular songs:** "
-    "Track songs with high popularity scores to understand music trends."
-)
-
-st.write(
-    "**2. Study artist performance:** "
-    "Analyse artists with frequent playlist appearances "
-    "to understand their consistency."
-)
-
-st.write(
-    "**3. Track ranking changes:** "
-    "Regularly monitor song ranking history to identify "
-    "songs moving up or down the playlist."
-)
-
-st.write(
-    "**4. Compare popularity and ranking:** "
-    "Study both measurements separately because a higher "
-    "popularity score does not always mean a better playlist position."
-)
-
-st.write(
-    "**5. Update the dataset:** "
-    "Add newer playlist records regularly to study changing "
-    "music trends and newly appearing songs."
 )
 
 st.caption(
